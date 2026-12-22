@@ -131,6 +131,7 @@ const 文案 = {
     "重置结果": "???",  // 重置成功
     "开盒": "激动人心的开盲盒时刻？！",  // 拿起礼物后
     "重置道具": "重置你的命运吧",  // 拾回 D6 且有大便底座
+    "圣诞彩蛋": "圣诞快乐！",  // 礼物房打爆大便
     "换回骰子": "我说最强主动我说",  // 拿错大便后
     "宝箱提示": "宝箱房：选择？",  // 进入宝箱房
     "农场引导": "星露谷物语\n收获作物，填满春夏秋冬",  // 未完成时进入农场
@@ -296,6 +297,7 @@ const 音轨={
   "S": {file:"S.mp3", volume:0.19}, // 商店 · store loop.ogg
   "M": {file:"M.mp3", volume:0.19}, // 喵喵收集、职业选择、寡妇死亡后 · the caves.ogg
   "W": {file:"W.mp3", volume:0.28}, // 大步走 · repentance/planetarium.ogg
+  "jingle": {file:"jingle.mp3", volume:0.74}, // 礼物房打爆大便 · 铃儿响叮当，像素钟琴版
   "B": {file:"B.mp3", volume:0.3}, // 礼物房 · jesus loves uke.ogg
   "heart": {file:"heart.mp3", volume:0.23}, // B01 至妈心死亡 · fight ogg/womb fight.ogg
   "widow": {file:"widow.mp3", volume:0.24}, // 选定职业至寡妇死亡 · Crystalline Dreams (Feat. Kristin Slipp)
@@ -339,7 +341,7 @@ const 音轨={
 }
 </script><script>// Music follows the current room, not key presses: covers doors, resets and skips.
 const sound=(()=>{
- const files={"@":"track1.mp3","B":"track2.mp3","boom":"track3.mp3","charge":"track4.mp3","chest":"track5.mp3","clear":"track6.mp3","coin":"track7.mp3","crumble":"track8.mp3","death":"track9.mp3","deathWave":"track10.mp3","devilPower":"track11.mp3","door":"track12.mp3","F":"track13.mp3","gift":"track14.mp3","heart":"track15.mp3","jump":"track16.mp3","key":"track17.mp3","land":"track18.mp3","M":"track19.mp3","P":"track20.mp3","page":"track21.mp3","paper":"track22.mp3","pickup":"track23.mp3","pill":"track24.mp3","pop":"track25.mp3","portal":"track26.mp3","reroll":"track27.mp3","S":"track28.mp3","sell":"track29.mp3","shot":"track30.mp3","sunLight":"track31.mp3","switch":"track32.mp3","sword":"track33.mp3","T":"track34.mp3","tarotChariot":"track35.mp3","tarotDeath":"track36.mp3","tarotDevil":"track37.mp3","tarotStrength":"track38.mp3","tarotSun":"track39.mp3","tearsUp":"track40.mp3","unlock":"track41.mp3","use":"track42.mp3","V":"track43.mp3","W":"track44.mp3","widow":"track45.mp3","wrong":"track46.mp3"}
+ const files={"@":"track1.mp3","B":"track2.mp3","boom":"track3.mp3","charge":"track4.mp3","chest":"track5.mp3","clear":"track6.mp3","coin":"track7.mp3","crumble":"track8.mp3","death":"track9.mp3","deathWave":"track10.mp3","devilPower":"track11.mp3","door":"track12.mp3","F":"track13.mp3","gift":"track14.mp3","heart":"track15.mp3","jump":"track16.mp3","key":"track17.mp3","land":"track18.mp3","M":"track19.mp3","P":"track20.mp3","page":"track21.mp3","paper":"track22.mp3","pickup":"track23.mp3","pill":"track24.mp3","pop":"track25.mp3","portal":"track26.mp3","reroll":"track27.mp3","S":"track28.mp3","sell":"track29.mp3","shot":"track30.mp3","sunLight":"track31.mp3","switch":"track32.mp3","sword":"track33.mp3","T":"track34.mp3","tarotChariot":"track35.mp3","tarotDeath":"track36.mp3","tarotDevil":"track37.mp3","tarotStrength":"track38.mp3","tarotSun":"track39.mp3","tearsUp":"track40.mp3","unlock":"track41.mp3","use":"track42.mp3","V":"track43.mp3","W":"track44.mp3","widow":"track45.mp3","wrong":"track46.mp3","jingle":"track47.mp3"}
  const path=id=>{
   const file=音轨[id].file
   return files[file.slice(0,-4)]||'assets/audio/'+file
@@ -366,6 +368,7 @@ const sound=(()=>{
   return a
  }
  function track(){
+  if(christmas())return 'jingle'
   if(room==='M'&&cat.phase==='boss_battle'&&cat.boss?.hp>0)return 'widow'
   if(room==='P'&&sp.current?.id==='B01'&&sp.mobs.length)return 'heart'
   return room
@@ -380,13 +383,13 @@ const sound=(()=>{
     a.loop=true;a.volume=0;music.set(id,a)
    }
    const a=music.get(id)
-   if(['widow','heart'].includes(id))a.currentTime=0
+   if(['widow','heart','jingle'].includes(id))a.currentTime=0
    play(a)
   }
   for(const [key,a] of music){
    const level=key===current ? 音轨[key].volume : 0
    if(a.volume===level)continue
-   const step=dt*音轨[key].volume/.9
+   const step=dt*音轨[key].volume/((current==='jingle'||key==='jingle') ? .05 : .9)
    a.volume=level?Math.min(level,a.volume+step):Math.max(0,a.volume-step)
    if(!a.volume&&!level)a.pause()
   }
@@ -2407,13 +2410,82 @@ function spawnPile(){
 function hitPile(shot){
  if(room!=='B'||!pile?.hp||Math.hypot(shot.x-pile.x,shot.y-pile.y)>17)return false
  pile.hit=t
- if(--pile.hp===0)redHeart={x:pile.x,y:pile.y,born:t}
+ if(--pile.hp===0){
+  redHeart={x:pile.x,y:pile.y,born:t}
+  message(文案.通用.圣诞彩蛋,3.4,'warm')
+ }
  return true
+}
+function christmas(){return room==='B'&&pile?.hp===0}
+function festiveSprites(){
+ // Palette swap the existing animation sheets once, preserving alpha and shadows.
+ function tint(img,color){
+  return hudLayer(img.width,img.height,g=>{
+   g.drawImage(img,0,0)
+   const data=g.getImageData(0,0,img.width,img.height),p=data.data
+   for(let i=0;i<p.length;i+=4){
+    if(!p[i+3]||p[i]<30)continue
+    const rgb=color(p[i],p[i+1],p[i+2],(i/4)%img.width,Math.floor(i/4/img.width))
+    if(rgb)p.set(rgb,i)
+   }
+   g.putImageData(data,0,0)
+  })
+ }
+ const bands=[[255,218,45],[28,181,89],[45,193,255],[53,52,161],[244,36,184],[226,73,142]]
+ function striped(r,g,b,u,v){
+  return bands[v<6?0:v<12?1:v<16?2:v<20?3:v<25?4:5].map(k=>k*r/115)
+ }
+ A.fir=tint(A.pile,striped)
+ A.firDust=tint(A.pileSpawn,r=>[r*1.25,r*1.05,r*.55])
+ A.frostTip=tint(A.pile,r=>[r*1.5,r*2.2,r*2.65])
+ A.blueKid=tint(hero,(r,g,b)=>b>g+5||g>235?null:[r*.35,r*.52,r*.71])
+ const g=A.blueKid.getContext('2d')
+ // Stitched eyes and clenched teeth on the down-facing idle frame.
+ for(const u of [9,22]){
+  g.fillStyle='#4c719b';g.fillRect(u-3,12,7,8)
+  g.fillStyle='#3c6085';g.fillRect(u-2,20,5,2)
+  g.fillStyle='#101526'
+  for(let i=-2;i<=2;i++){g.fillRect(u+i,16+i,2,1);g.fillRect(u+i,16-i,2,1)}
+ }
+ g.fillStyle='#121321';g.fillRect(11,19,10,5)
+ g.fillStyle='#f2f2e7';g.fillRect(12,20,8,3)
+}
+function christmasTree(age){
+ if(!A.fir)festiveSprites()
+ // Grow from the trunk up, fanning out from the centre on each beat.
+ for(let row=0;row<7;row++){
+  const width=row===6?1:row
+  if(row<6){
+   c.save();c.globalAlpha=.52
+   for(let i=-6;i<=6;i++){
+    if(Math.abs(i)<=width)continue
+    const phase=(age-row*.055-Math.abs(i)*.027)*30
+    if(phase>=0)clip('fir','PileState5',phase,234+i*28,77+row*28)
+   }
+   c.restore()
+  }
+  for(let i=-width;i<=width;i++){
+   const tick=(age-(6-row)*.145-Math.abs(i)*.036)*30
+   if(tick<0)continue
+   const u=234+i*28,v=77+row*28
+   const key=row===6?'pile':row===0?'frostTip':'fir'
+   if(row===0){
+    c.save();c.globalAlpha=.26+.08*Math.sin(t*7)
+    const glow=c.createRadialGradient(u,v,1,u,v,35)
+    glow.addColorStop(0,'#bafaff');glow.addColorStop(1,'#89daff00')
+    c.fillStyle=glow;c.fillRect(u-35,v-35,70,70);c.restore()
+   }
+   if(tick<anim.clips.PileAppear.length)clip([key,'firDust'],'PileAppear',tick,u,v)
+   else clip(key,'PileState1',99,u,v)
+  }
+ }
 }
 function drawPile(){
  if(!pile)return
  const {x,y,born,hp,hit}=pile
  const age=(t-born)*30,damage=(t-hit)*30
+ if(!hp)christmasTree(t-hit)
+ if(!hp&&damage>=anim.clips.PilePoof.length)return
  if(hit<0&&age<anim.clips.PileAppear.length)clip('pile','PileAppear',age,x,y-9)
  else clip('pile','PileState'+(5-hp),damage,x,y-9)
  if(!hp&&damage<anim.clips.PilePoof.length)clip('pileBreak','PilePoof',damage,x,y-9)
@@ -2833,7 +2905,7 @@ function clip(sheet,name,tick,x,y,flameScale=1){
    c.shadowColor='rgba(182,95,255,'+(value(17)/500)+')'
    c.shadowBlur=10*c.canvas.width/468
    c.drawImage(padLight(f,value),-f[5],-f[6])
-  }else sprite(name==='PileAppear'&&index===1?'pileSpawn':Array.isArray(sheet)?sheet[index]:sheet,f[1],f[2],f[3],f[4],-f[5],-f[6])
+  }else sprite(name==='PileAppear'&&index===1&&!Array.isArray(sheet)?'pileSpawn':Array.isArray(sheet)?sheet[index]:sheet,f[1],f[2],f[3],f[4],-f[5],-f[6])
   c.restore()
  }
  c.restore()
@@ -2991,14 +3063,14 @@ if(lift>0||action){
  const frames=action?action.frames:using?anim.use:pickupFrames
  const [,u,v,sx,sy,dy,itemY,show]=sample(frames,Math.floor((action?action.elapsed:holdDuration-lift)*30))
  c.save();c.translate(Math.round(x),Math.round(y)+dy);c.scale(sx/100,sy/100)
- c.drawImage(hero,u,v,64,64,-32,-56,64,64);c.restore()
+ c.drawImage(christmas()?A.blueKid:hero,u,v,64,64,-32,-56,64,64);c.restore()
  if(show){
   if(action&&!towerItems[action.name])towerFace(action.name,x,y+itemY-14)
   else drawItem(action?towerItems[action.name]:held,x,y+itemY-16)
  }
  return}
 if(room==='M'&&cat.gear)return catActor()
-if(passives.size)return dressedActor()
+if(passives.size&&!christmas())return dressedActor()
 let f=F['Walk'+body],n=Math.floor(walk/f[0][4])%f.length;layer(f[n]);let frame=F['Head'+head][cool>.255?1:0];layer(frame,n%2)
 }
 // All collectible art is sampled directly from its native sheet. Snap in
@@ -3091,7 +3163,7 @@ function hud(){
  if(!reward.open&&!(room==='P'&&sp.action?.frames===anim.use))drawNote()
  if(room==='V')farmHUD()
 }
-function layer([sx,sy,dy,flip],bob=0){c.save();c.translate(Math.round(x),Math.round(y)+bob);c.scale(flip,1);c.drawImage(hero,sx,sy,32,32,-16,dy,32,32);c.restore()}
+function layer([sx,sy,dy,flip],bob=0){c.save();c.translate(Math.round(x),Math.round(y)+bob);c.scale(flip,1);c.drawImage(christmas()?A.blueKid:hero,sx,sy,32,32,-16,dy,32,32);c.restore()}
 function draw(ms){
 let dt=Math.min(.04,(ms-last)/1000);last=ms;t+=dt;if(menu.hidden&&!reward.open)update(dt);sound.tick(dt);
 c.clearRect(0,0,468,312);
@@ -3116,3 +3188,10 @@ Promise.all([bg.decode(),hero.decode(),...Object.values(A).map(i=>i.decode())]).
  requestAnimationFrame(draw)
 })
 </script></html>
+
+
+
+
+
+
+
