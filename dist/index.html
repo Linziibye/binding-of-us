@@ -69,7 +69,7 @@ footer{font:normal clamp(15px,1.8vw,20px)/1.45 "Ink Free","Bradley Hand ITC",var
 // 保存后刷新 index.html；双击 Build.cmd 更新离线版。
 // 下方“当前游戏”各组直接用于运行。尖塔里的中文键对应游戏内英文牌名，不要改键名。
 // 当前游戏
-const 礼物表单ID = "cccf6d66-ba60-4a0b-b8d5-18b801f483fe" // Web3Forms 公开 Access Key，留空则仅使用邮件应用
+const 礼物表单ID = "xpproqzg" // Formspree 公开表单 ID，留空则仅使用邮件应用
 const 文案 = {
   "界面": {
     "浏览器标题": "Binding of Us",  // 浏览器标签
@@ -92,7 +92,7 @@ const 文案 = {
     "核对": "核对信息",  // 提交表单进入核对页
     "返回": "返回",  // 返回揭晓页
     "核对标题": "核对收货信息",  // 核对页标题
-    "自动提醒": "点击提交后，Web3Forms 会将以上信息转发至 {邮箱}。", // 核对页提交前
+    "自动提醒": "点击提交后，Formspree 会保存以上信息并转发至 {邮箱}。", // 核对页提交前
     "提交": "提交收货信息", // 核对页
     "发送中": "正在提交…", // 等待服务响应
     "提交成功": "收货信息已提交", // 服务确认接收
@@ -2306,14 +2306,15 @@ el('deliver').onclick=async()=>{
  btn.textContent=copy.发送中
  try{
   const body=new FormData()
-  body.set('access_key',礼物表单ID)
   body.set('subject',copy.邮件主题)
   body.set('message',el('details').textContent)
-  const response=await fetch('https://api.web3forms.com/submit',{
+  const response=await fetch('https://formspree.io/f/'+encodeURIComponent(礼物表单ID),{
    method:'POST',redirect:'error',signal:controller.signal,
    headers:{Accept:'application/json'},body
   })
-  if(!response.ok||(await response.json()).success!==true)throw Error()
+  if(!response.ok)throw Error()
+  const result=await response.json()
+  if(result.errors?.length||result.error||result.ok===false)throw Error()
   shipping.reset();clearReview()
   btn.hidden=el('edit').hidden=true
   el('mailHelp').textContent=''
