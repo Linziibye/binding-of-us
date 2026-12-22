@@ -2305,10 +2305,13 @@ el('deliver').onclick=async()=>{
  el('compose').hidden=true
  btn.textContent=copy.发送中
  try{
+  const body=new FormData()
+  body.set('access_key',礼物表单ID)
+  body.set('subject',copy.邮件主题)
+  body.set('message',el('details').textContent)
   const response=await fetch('https://api.web3forms.com/submit',{
    method:'POST',redirect:'error',signal:controller.signal,
-   headers:{'Content-Type':'application/json',Accept:'application/json'},
-   body:JSON.stringify({access_key:礼物表单ID,subject:copy.邮件主题,message:el('details').textContent})
+   headers:{Accept:'application/json'},body
   })
   if(!response.ok||(await response.json()).success!==true)throw Error()
   shipping.reset();clearReview()
