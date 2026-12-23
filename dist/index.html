@@ -52,6 +52,7 @@ footer{font:normal clamp(15px,1.8vw,20px)/1.45 "Ink Free","Bradley Hand ITC",var
 <label data-copy="姓名"> <input required maxlength="60" id="recipient" pattern=".*\S.*"></label>
 <label data-copy="电话"> <input required type="tel" maxlength="32" id="phone" pattern=".*[0-9].*"></label>
 <label data-copy="地址"> <textarea required rows="2" maxlength="300" id="address"></textarea></label>
+<label data-copy="反馈栏"> <textarea rows="2" maxlength="1000" id="feedback"></textarea></label>
 <p id="invalid" role="alert" hidden></p>
 <p class="notice" data-copy="填写提醒"> </p>
 <button type="submit" data-copy="核对"> </button><button type="button" class="link" id="back" data-copy="返回"> </button>
@@ -89,6 +90,8 @@ const 文案 = {
     "姓名": "收件人姓名",  // 姓名栏
     "电话": "联系电话",  // 电话栏
     "地址": "详细收货地址",  // 地址栏
+    "反馈栏": "游玩反馈（选填）",  // 收货表单地址下方
+    "反馈正文": "游玩反馈：",  // 填写反馈后附在核对页和邮件末尾
     "填写提醒": "记得填写清楚哦",  // 填写时的用途说明
     "核对": "核对信息",  // 提交表单进入核对页
     "返回": "返回",  // 返回揭晓页
@@ -2327,7 +2330,8 @@ shipping.onsubmit=e=>{
   el('invalid').hidden=false;fields[error].focus();return
  }
  clearReview()
- const body=填词(copy.核对内容,{姓名,电话,地址})
+ const feedback=el('feedback').value.trim()
+ const body=填词(copy.核对内容,{姓名,电话,地址})+(feedback?'\n\n'+copy.反馈正文+'\n'+feedback:'')
  el('details').textContent=body
  el('mailHelp').textContent=填词(copy.服务提醒,{邮箱:copy.收件邮箱})
  el('compose').href='mailto:'+copy.收件邮箱+'?subject='+encodeURIComponent(copy.邮件主题)+'&body='+encodeURIComponent(body.replaceAll('\n','\r\n'))
